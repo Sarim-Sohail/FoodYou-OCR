@@ -1,1 +1,4 @@
 -keep class com.maksimowiczm.foodyou.common.domain.measurement.MeasurementType
+-keep class com.google.mlkit.vision.text.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }
+-dontwarn com.google.mlkit.**

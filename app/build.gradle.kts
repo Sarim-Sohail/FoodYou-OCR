@@ -55,6 +55,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.shared.resources)
             implementation(projects.shared.barcodescanner)
+            implementation(projects.shared.nutritionocr)
 
             implementation(libs.jetbrains.compose.runtime)
             implementation(libs.jetbrains.compose.foundation)
@@ -125,7 +126,7 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.maksimowiczm.foodyou"
+        applicationId = "com.sarimsohail.foodyouocr"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = libs.versions.android.versionCode.get().toInt()

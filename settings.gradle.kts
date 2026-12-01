@@ -34,4 +34,6 @@ include(":app")
 
 include(":shared:barcodescanner")
 
+include(":shared:nutritionocr")
+
 include(":shared:resources")

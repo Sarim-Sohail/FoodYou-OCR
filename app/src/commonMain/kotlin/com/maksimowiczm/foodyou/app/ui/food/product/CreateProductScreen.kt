@@ -17,6 +17,8 @@ fun CreateProductScreen(
     onUpdateOpenFoodFactsCredentials: () -> Unit,
     modifier: Modifier = Modifier,
     url: String? = null,
+    initialBarcode: String? = null,
+    autoOpenOcr: Boolean = false,
 ) {
     val viewModel: CreateProductViewModel = koinViewModel()
 
@@ -34,5 +36,7 @@ fun CreateProductScreen(
         onUpdateOpenFoodFactsCredentials = onUpdateOpenFoodFactsCredentials,
         modifier = modifier,
         url = url,
+        initialBarcode = initialBarcode,
+        autoOpenOcr = autoOpenOcr,
     )
 }

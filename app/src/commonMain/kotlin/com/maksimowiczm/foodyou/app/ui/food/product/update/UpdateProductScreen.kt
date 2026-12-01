@@ -3,9 +3,14 @@ package com.maksimowiczm.foodyou.app.ui.food.product.update
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -23,7 +28,9 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.maksimowiczm.foodyou.app.ui.common.component.ArrowBackIconButton
 import com.maksimowiczm.foodyou.app.ui.common.component.DiscardDialog
+import com.maksimowiczm.foodyou.app.ui.common.component.FullScreenNutritionLabelScanner
 import com.maksimowiczm.foodyou.app.ui.food.product.ProductForm
+import com.maksimowiczm.foodyou.app.ui.food.product.applyNutritionLabel
 import com.maksimowiczm.foodyou.app.ui.food.product.rememberProductFormState
 import com.maksimowiczm.foodyou.common.compose.extension.LaunchedCollectWithLifecycle
 import foodyou.app.generated.resources.*
@@ -51,6 +58,16 @@ internal fun UpdateProductScreen(
     } else {
         val productForm = rememberProductFormState(product)
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+        var showOcrScanner by rememberSaveable { mutableStateOf(false) }
+        FullScreenNutritionLabelScanner(
+            visible = showOcrScanner,
+            onApply = { parsedLabel ->
+                productForm.applyNutritionLabel(parsedLabel)
+                showOcrScanner = false
+            },
+            onClose = { showOcrScanner = false },
+        )
 
         var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
         val handleBack = {
@@ -102,6 +119,21 @@ internal fun UpdateProductScreen(
                         .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = paddingValues,
             ) {
+                item {
+                    AssistChip(
+                        onClick = { showOcrScanner = true },
+                        label = { Text(stringResource(Res.string.action_scan_nutrition_label)) },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.DocumentScanner,
+                                contentDescription = null,
+                                modifier = Modifier.size(AssistChipDefaults.IconSize),
+                            )
+                        },
+                    )
+                }
+
                 item {
                     ProductForm(
                         state = productForm,

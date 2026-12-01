@@ -3,6 +3,7 @@ package com.maksimowiczm.foodyou.app.ui.food.product.create
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -10,7 +11,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.maksimowiczm.foodyou.app.navigation.forwardBackwardComposable
+import com.maksimowiczm.foodyou.app.ui.common.component.FullScreenNutritionLabelScanner
 import com.maksimowiczm.foodyou.app.ui.food.product.ProductFormState
+import com.maksimowiczm.foodyou.app.ui.food.product.applyNutritionLabel
 import com.maksimowiczm.foodyou.app.ui.food.product.download.DownloadProductHolder
 import com.maksimowiczm.foodyou.app.ui.food.product.download.DownloadProductScreen
 import com.maksimowiczm.foodyou.app.ui.food.product.download.DownloadProductViewModel
@@ -31,6 +34,8 @@ internal fun CreateProductApp(
     onUpdateOpenFoodFactsCredentials: () -> Unit,
     modifier: Modifier = Modifier,
     url: String? = null,
+    initialBarcode: String? = null,
+    autoOpenOcr: Boolean = false,
 ) =
     key(url) {
         val navController = rememberNavController()
@@ -50,6 +55,29 @@ internal fun CreateProductApp(
                         else -> rememberProductFormState(product)
                     }
 
+                var appliedInitialBarcode by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(initialBarcode, state) {
+                    if (
+                        !appliedInitialBarcode &&
+                            !initialBarcode.isNullOrBlank() &&
+                            state.barcode.textFieldState.text.isBlank()
+                    ) {
+                        state.barcode.textFieldState.setTextAndPlaceCursorAtEnd(initialBarcode)
+                        appliedInitialBarcode = true
+                    }
+                }
+
+                var showOcrScanner by rememberSaveable { mutableStateOf(autoOpenOcr) }
+
+                FullScreenNutritionLabelScanner(
+                    visible = showOcrScanner,
+                    onApply = { parsedLabel ->
+                        state.applyNutritionLabel(parsedLabel)
+                        showOcrScanner = false
+                    },
+                    onClose = { showOcrScanner = false },
+                )
+
                 CreateProductScreen(
                     state = state,
                     onBack = onBack,
@@ -57,6 +85,7 @@ internal fun CreateProductApp(
                     onDownload = {
                         navController.navigate(Download(null)) { launchSingleTop = true }
                     },
+                    onScanNutritionLabel = { showOcrScanner = true },
                 )
             }
             forwardBackwardComposable<Download> {

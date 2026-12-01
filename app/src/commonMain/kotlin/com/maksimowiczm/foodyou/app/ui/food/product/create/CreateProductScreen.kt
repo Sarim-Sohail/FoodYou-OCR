@@ -1,5 +1,8 @@
 package com.maksimowiczm.foodyou.app.ui.food.product.create
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -7,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AssistChip
@@ -32,12 +36,14 @@ import com.maksimowiczm.foodyou.app.ui.food.product.ProductFormState
 import foodyou.app.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CreateProductScreen(
     state: ProductFormState,
     onBack: () -> Unit,
     onCreate: (ProductFormState) -> Unit,
     onDownload: () -> Unit,
+    onScanNutritionLabel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
@@ -90,18 +96,33 @@ internal fun CreateProductScreen(
             contentPadding = paddingValues,
         ) {
             item {
-                AssistChip(
-                    onClick = onDownload,
-                    label = { Text(stringResource(Res.string.action_download_product)) },
+                FlowRow(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = null,
-                            modifier = Modifier.size(AssistChipDefaults.IconSize),
-                        )
-                    },
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AssistChip(
+                        onClick = onScanNutritionLabel,
+                        label = { Text(stringResource(Res.string.action_scan_nutrition_label)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.DocumentScanner,
+                                contentDescription = null,
+                                modifier = Modifier.size(AssistChipDefaults.IconSize),
+                            )
+                        },
+                    )
+                    AssistChip(
+                        onClick = onDownload,
+                        label = { Text(stringResource(Res.string.action_download_product)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Download,
+                                contentDescription = null,
+                                modifier = Modifier.size(AssistChipDefaults.IconSize),
+                            )
+                        },
+                    )
+                }
             }
 
             item { ProductForm(state = state, contentPadding = PaddingValues(horizontal = 16.dp)) }

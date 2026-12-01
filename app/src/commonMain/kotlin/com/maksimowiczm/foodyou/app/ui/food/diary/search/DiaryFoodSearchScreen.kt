@@ -63,6 +63,7 @@ fun DiaryFoodSearchScreen(
     onBack: () -> Unit,
     onCreateRecipe: () -> Unit,
     onCreateProduct: () -> Unit,
+    onCreateProductFromSearch: (barcode: String?, openOcr: Boolean) -> Unit,
     onMeasure: (FoodId, Measurement) -> Unit,
     onUpdateUsdaApiKey: () -> Unit,
     onUpdateOpenFoodFactsCredentials: () -> Unit,
@@ -126,6 +127,7 @@ fun DiaryFoodSearchScreen(
                 onFoodClick = { model, measurement -> onMeasure(model.id, measurement) },
                 onUpdateUsdaApiKey = onUpdateUsdaApiKey,
                 onUpdateOpenFoodFactsCredentials = onUpdateOpenFoodFactsCredentials,
+                onCreateProductFromSearch = onCreateProductFromSearch,
                 modifier =
                     Modifier.padding(paddingValues)
                         .consumeWindowInsets(paddingValues)

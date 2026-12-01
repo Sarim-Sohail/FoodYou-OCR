@@ -197,6 +197,16 @@ fun FoodYouAppNavHost(onDatabaseBackup: () -> Unit, modifier: Modifier = Modifie
                 onCreateProduct = {
                     navController.navigateSingleTop(FoodDiaryCreateProduct(date, mealId))
                 },
+                onCreateProductFromSearch = { barcode, openOcr ->
+                    navController.navigateSingleTop(
+                        FoodDiaryCreateProduct(
+                            date = date,
+                            mealId = mealId,
+                            initialBarcode = barcode,
+                            autoOpenOcr = openOcr,
+                        )
+                    )
+                },
                 onMeasure = { foodId, measurement ->
                     navController.navigate(
                         FoodDiaryCreateEntry(
@@ -274,7 +284,8 @@ fun FoodYouAppNavHost(onDatabaseBackup: () -> Unit, modifier: Modifier = Modifie
             )
         }
         forwardBackwardComposable<FoodDiaryCreateProduct> {
-            val (date, mealId) = it.toRoute<FoodDiaryCreateProduct>()
+            val (date, mealId, initialBarcode, autoOpenOcr) =
+                it.toRoute<FoodDiaryCreateProduct>()
 
             CreateProductScreen(
                 onBack = { navController.popBackStackInclusive<FoodDiaryCreateProduct>() },
@@ -294,6 +305,8 @@ fun FoodYouAppNavHost(onDatabaseBackup: () -> Unit, modifier: Modifier = Modifie
                 onUpdateOpenFoodFactsCredentials = {
                     navController.navigateSingleTop(OpenFoodFactsLogin)
                 },
+                initialBarcode = initialBarcode,
+                autoOpenOcr = autoOpenOcr,
             )
         }
         forwardBackwardComposable<FoodDiaryCreateEntry> {
@@ -420,7 +433,13 @@ fun FoodYouAppNavHost(onDatabaseBackup: () -> Unit, modifier: Modifier = Modifie
 
 @Serializable private data class FoodDiarySearch(val date: Long, val mealId: Long)
 
-@Serializable private data class FoodDiaryCreateProduct(val date: Long, val mealId: Long)
+@Serializable
+private data class FoodDiaryCreateProduct(
+    val date: Long,
+    val mealId: Long,
+    val initialBarcode: String? = null,
+    val autoOpenOcr: Boolean = false,
+)
 
 @Serializable private data class FoodDiaryCreateRecipe(val date: Long, val mealId: Long)
 

@@ -1,6 +1,7 @@
 package com.maksimowiczm.foodyou.app.ui.food.search
 
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,16 +16,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -57,6 +65,7 @@ fun FoodSearchApp(
     onUpdateOpenFoodFactsCredentials: () -> Unit,
     modifier: Modifier = Modifier,
     excludedRecipe: FoodId.Recipe? = null,
+    onCreateProductFromSearch: ((barcode: String?, openOcr: Boolean) -> Unit)? = null,
 ) {
     val viewModel: FoodSearchViewModel = koinViewModel { parametersOf(excludedRecipe) }
 
@@ -67,6 +76,7 @@ fun FoodSearchApp(
         onFoodClick = onFoodClick,
         onUpdateUsdaApiKey = onUpdateUsdaApiKey,
         onUpdateOpenFoodFactsCredentials = onUpdateOpenFoodFactsCredentials,
+        onCreateProductFromSearch = onCreateProductFromSearch,
         modifier = modifier,
     )
 }
@@ -79,10 +89,13 @@ private fun FoodSearchApp(
     onFoodClick: (FoodSearch, Measurement) -> Unit,
     onUpdateUsdaApiKey: () -> Unit,
     onUpdateOpenFoodFactsCredentials: () -> Unit,
+    onCreateProductFromSearch: ((barcode: String?, openOcr: Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     appState: FoodSearchAppState = rememberFoodSearchAppState(),
 ) {
     val coroutineScope = rememberCoroutineScope()
+    var lastScannedBarcode by rememberSaveable { mutableStateOf<String?>(null) }
+
     val onSearch: (String?) -> Unit =
         remember(onSearch, appState, coroutineScope) {
             { query ->
@@ -99,6 +112,7 @@ private fun FoodSearchApp(
         visible = appState.showBarcodeScanner,
         onBarcodeScan = {
             appState.showBarcodeScanner = false
+            lastScannedBarcode = it
             onSearch(it)
         },
         onClose = { appState.showBarcodeScanner = false },
@@ -191,12 +205,55 @@ private fun FoodSearchApp(
                 bottom = 56.dp + 32.dp,
             )
 
-        if (pages?.itemCount == 0 && pages.loadState.append !is LoadState.Loading) {
-            Box(Modifier.fillMaxSize()) {
-                Text(
-                    text = stringResource(Res.string.neutral_no_food_found),
-                    modifier = Modifier.safeContentPadding().align(Alignment.Center),
-                )
+        if (
+            pages?.itemCount == 0 &&
+                pages.loadState.append !is LoadState.Loading &&
+                pages.loadState.refresh !is LoadState.Loading
+        ) {
+            Box(Modifier.fillMaxSize().zIndex(5f)) {
+                Column(
+                    modifier =
+                        Modifier.safeContentPadding()
+                            .padding(horizontal = 24.dp)
+                            .align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.neutral_no_food_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+
+                    if (onCreateProductFromSearch != null) {
+                        val currentQuery = appState.searchTextFieldState.text.toString().trim()
+                        val barcodeCandidate =
+                            when {
+                                currentQuery.isNotEmpty() && currentQuery == lastScannedBarcode ->
+                                    currentQuery
+                                currentQuery.length in 8..14 && currentQuery.all { it.isDigit() } ->
+                                    currentQuery
+                                else -> null
+                            }
+
+                        FilledTonalButton(
+                            onClick = { onCreateProductFromSearch(barcodeCandidate, true) }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DocumentScanner,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.action_scan_nutrition_label))
+                        }
+
+                        OutlinedButton(
+                            onClick = { onCreateProductFromSearch(barcodeCandidate, false) }
+                        ) {
+                            Text(stringResource(Res.string.action_create_product_manually))
+                        }
+                    }
+                }
             }
         }
 

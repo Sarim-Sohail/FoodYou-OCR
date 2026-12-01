@@ -400,4 +400,30 @@
     <string name="headline_experimental">Experimentell</string>
     <string name="description_privacy_policy">Erfahre, wie deine Daten verarbeitet werden</string>
     <string name="error_open_food_facts_timeout">Open Food Facts braucht zu lange, um zu reagieren. Der Dienst ist eventuell vorübergehend langsam oder nicht verfügbar. Versuche stattdessen den Barcode des Produkts zu scannen.</string>
+
+    <string name="action_scan_nutrition_label">Nährwerttabelle scannen</string>
+    <string name="action_create_product_manually">Produkt manuell erstellen</string>
+    <string name="action_pick_from_gallery">Aus Galerie wählen</string>
+    <string name="action_capture_photo">Foto aufnehmen</string>
+    <string name="action_retake">Neu aufnehmen</string>
+    <string name="action_rotate">Drehen</string>
+    <string name="action_full_image">Ganzes Bild</string>
+    <string name="action_scan_selection">Auswahl scannen</string>
+    <string name="action_adjust_crop">Ausschnitt anpassen</string>
+    <string name="action_apply_to_product">Übernehmen</string>
+    <string name="action_toggle_flashlight">Taschenlampe umschalten</string>
+    <string name="headline_crop_nutrition_label">Nährwerttabelle zuschneiden</string>
+    <string name="headline_review_nutrition_label">Erkannte Werte prüfen</string>
+    <string name="headline_raw_ocr_text">Erkannter Rohtext</string>
+    <string name="neutral_align_nutrition_table">Nährwerttabelle im Rahmen ausrichten</string>
+    <string name="neutral_ocr_camera_request">Kamerazugriff wird benötigt, um Nährwerttabellen zu fotografieren</string>
+    <string name="neutral_ocr_camera_request_rationale">Erlaube Kamerazugriff, um Nährwerttabellen direkt zu scannen, oder wähle ein Foto aus deiner Galerie</string>
+    <string name="neutral_ocr_scanning">Nährwerttabelle wird gelesen...</string>
+    <string name="neutral_ocr_no_values_found">Keine Nährwerte erkannt. Versuche den Ausschnitt genau auf die Nährwerttabelle einzugrenzen oder ein schärferes Foto aufzunehmen.</string>
+    <string name="neutral_ocr_fields_detected">%1$d Nährwerte erkannt</string>
+    <string name="neutral_ocr_basis_100g">Pro 100 g</string>
+    <string name="neutral_ocr_basis_100ml">Pro 100 ml</string>
+    <string name="neutral_ocr_basis_serving">Pro Portion</string>
+    <string name="neutral_ocr_error_capture">Foto konnte nicht aufgenommen werden. Bitte erneut versuchen.</string>
+    <string name="neutral_ocr_error_recognition">Text konnte nicht aus dem Bild gelesen werden.</string>
 </resources>

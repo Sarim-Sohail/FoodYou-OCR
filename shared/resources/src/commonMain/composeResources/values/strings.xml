@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Food You</string>
+    <string name="app_name" translatable="false">FoodYou OCR</string>
 
     <string name="en_dash" translatable="false">–</string>
     <string name="em_dash" translatable="false">—</string>
@@ -531,4 +531,30 @@
     <string name="description_privacy_policy">See how your data is handled</string>
 
     <string name="error_open_food_facts_timeout">Open Food Facts is taking too long to respond. The service may be temporarily slow or unavailable. Try scanning the product barcode instead.</string>
+
+    <string name="action_scan_nutrition_label">Scan nutrition label</string>
+    <string name="action_create_product_manually">Create product manually</string>
+    <string name="action_pick_from_gallery">Pick from gallery</string>
+    <string name="action_capture_photo">Take photo</string>
+    <string name="action_retake">Retake</string>
+    <string name="action_rotate">Rotate</string>
+    <string name="action_full_image">Full image</string>
+    <string name="action_scan_selection">Scan selection</string>
+    <string name="action_adjust_crop">Adjust crop</string>
+    <string name="action_apply_to_product">Apply to product</string>
+    <string name="action_toggle_flashlight">Toggle flashlight</string>
+    <string name="headline_crop_nutrition_label">Crop nutrition table</string>
+    <string name="headline_review_nutrition_label">Review scanned values</string>
+    <string name="headline_raw_ocr_text">Raw OCR text</string>
+    <string name="neutral_align_nutrition_table">Align nutrition table inside the frame</string>
+    <string name="neutral_ocr_camera_request">Camera access is needed to photograph nutrition labels</string>
+    <string name="neutral_ocr_camera_request_rationale">Allow camera access to scan nutrition tables directly, or pick an existing photo from your gallery</string>
+    <string name="neutral_ocr_scanning">Reading nutrition label...</string>
+    <string name="neutral_ocr_no_values_found">No nutrition values detected. Try adjusting the crop to only include the nutrition table or take a sharper photo.</string>
+    <string name="neutral_ocr_fields_detected">%1$d nutrition values detected</string>
+    <string name="neutral_ocr_basis_100g">Per 100 g</string>
+    <string name="neutral_ocr_basis_100ml">Per 100 ml</string>
+    <string name="neutral_ocr_basis_serving">Per serving</string>
+    <string name="neutral_ocr_error_capture">Could not capture photo. Please try again.</string>
+    <string name="neutral_ocr_error_recognition">Could not read text from image.</string>
 </resources>

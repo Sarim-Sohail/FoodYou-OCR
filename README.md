@@ -7,7 +7,19 @@
     <img src="./metadata/en-US/images/featureGraphic.png" alt="Feature Graphic" />
 </div>
 
-**Food You** is a free, open-source, and privacy-focused food diary and nutrition tracker built
+**FoodYou OCR** is a fork of [Food You](https://github.com/maksimowiczm/FoodYou) by
+[Mateusz Maksimowicz](https://github.com/maksimowiczm) that adds an offline, on-device OCR model to
+scan nutrition labels and instantly fill in macros, calories, and serving sizes when a product's
+barcode is missing or not found in online databases.
+
+Point your camera (or pick a photo from your gallery) at any nutrition table, crop the label, and
+review or switch between **per 100g/100ml** and **per serving** values before saving. Everything
+runs locally on your device with no account or cloud API required, and the app uses a separate
+package ID (`com.sarimsohail.foodyouocr`) so it can be installed alongside the original Food You.
+
+All credit for the original app, design, and core architecture goes to
+[Mateusz Maksimowicz](https://github.com/maksimowiczm). **Food You** is a free, open-source, and
+privacy-focused food diary and nutrition tracker built
 using [Material Design](https://m3.material.io/) principles.
 
 ## Installation
@@ -37,6 +49,9 @@ The above signature is also valid for the F-Droid, thanks to [reproducible build
 
 <br>
 
+- 📷 **Offline Nutrition Label OCR** - Scan packaged food labels with your camera or gallery to
+  instantly fill in calories, macros, micronutrients, and serving weights, with live switching
+  between per 100g/100ml and per serving values
 - 🔒 **Privacy First** – No account required, all data stored locally on your device
 - 🧩 **Modular Home Screen** – Customize your home view with functional cards that suit your habits
 - 📚 **Comprehensive Food Databases** – Seamlessly integrates Open Food Facts, USDA FoodData Central,
@@ -92,6 +107,9 @@ Looking for alternatives or similar tools?
 
 ## 💡 Credits
 
+- [Food You](https://github.com/maksimowiczm/FoodYou) by
+  [Mateusz Maksimowicz](https://github.com/maksimowiczm) - original app and codebase this fork is
+  built on
 - [ReadYou](https://github.com/Ashinch/ReadYou) — I shamelessly borrowed inspiration from this
   project 🙃
 - [Icons8](https://icons8.com) — sushi icon 🍣
