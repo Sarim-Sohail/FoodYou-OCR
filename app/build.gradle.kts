@@ -141,6 +141,7 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -149,6 +150,7 @@ android {
         create("devRelease") {
             initWith(getByName("release"))
             isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")
         }
         create("miniDevRelease") {
@@ -162,6 +164,14 @@ android {
             versionNameSuffix = "-preview"
             manifestPlaceholders["applicationIcon"] = "@mipmap/ic_launcher_preview"
             manifestPlaceholders["applicationRoundIcon"] = "@mipmap/ic_launcher_round_preview"
+        }
+    }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
     compileOptions {

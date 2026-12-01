@@ -1,7 +1,13 @@
 name: Release APK
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   release-apk:
@@ -11,10 +17,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: 'gradle'
 
@@ -26,42 +32,55 @@ jobs:
 
       - name: Setup Android SDK build tools
         run: |
-          $ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager "build-tools;36.0.0"
+          sdkmanager "build-tools;36.0.0"
           echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
 
-      - name: Build APK
-        run: ./gradlew --no-daemon assembleRelease
+      - name: Run OCR parser unit tests
+        run: ./gradlew --no-daemon :shared:nutritionocr:testDebugUnitTest
 
-      - name: Align and sign APK
+      - name: Build minified release APKs
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Align and sign APKs
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          echo ${KEYSTORE_BASE64} | base64 -d > keystore
+          echo "${KEYSTORE_BASE64}" | base64 -d > keystore.jks
+          mkdir -p dist
 
-          echo "Aligning APK..."
+          for apk in app/build/outputs/apk/release/*-release-unsigned.apk; do
+            base=$(basename "$apk" -release-unsigned.apk)
+            arch=${base#app-}
+            aligned="dist/${arch}-aligned.apk"
+            signed="dist/FoodYouOCR-${arch}.apk"
 
-          zipalign -f -p -v 4 \
-            app/build/outputs/apk/release/app-release-unsigned.apk \
-            aligned.apk
+            zipalign -f -p -v 4 "$apk" "$aligned"
+            apksigner sign \
+              --alignment-preserved \
+              --ks keystore.jks \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --ks-pass "pass:${KEYSTORE_PASSWORD}" \
+              --key-pass "pass:${KEYSTORE_PASSWORD}" \
+              --out "$signed" \
+              "$aligned"
+            rm -f "$aligned"
+          done
 
-          echo "Signing APK with keystore..."
+          ls -lh dist/
 
-          apksigner sign \
-            --alignment-preserved \
-            --ks keystore \
-            --ks-key-alias ${KEY_ALIAS} \
-            --ks-pass "pass:${KEYSTORE_PASSWORD}" \
-            --out signed.apk \
-            aligned.apk
-          
-          echo "APK signed successfully."
-
-      - name: Upload signed APK
+      - name: Upload signed APKs as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: signed-apk
-          path: signed.apk
+          name: signed-apks
+          path: dist/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
