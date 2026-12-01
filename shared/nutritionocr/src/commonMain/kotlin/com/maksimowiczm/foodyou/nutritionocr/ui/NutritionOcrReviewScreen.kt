@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -131,15 +132,16 @@ internal fun NutritionOcrReviewScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedBasis by remember(parsedLabel) { mutableStateOf(parsedLabel.basis) }
+    var packageWeightText by remember(parsedLabel) {
+        mutableStateOf(parsedLabel.packageWeight?.let(::formatOcrNumber) ?: "")
+    }
     var servingWeightText by remember(parsedLabel) {
         mutableStateOf(parsedLabel.servingWeight?.let(::formatOcrNumber) ?: "")
     }
 
     val primaryDetectedMap = remember(parsedLabel) { extractDetectedMap(parsedLabel) }
     val servingDetectedMap =
-        remember(parsedLabel) {
-            parsedLabel.servingVariant?.let(::extractDetectedMap)
-        }
+        remember(parsedLabel) { parsedLabel.servingVariant?.let(::extractDetectedMap) }
 
     val displayedFields =
         remember(primaryDetectedMap, servingDetectedMap) {
@@ -183,12 +185,87 @@ internal fun NutritionOcrReviewScreen(
         }
     }
 
-    val useServingMaps =
-        selectedBasis == NutritionBasis.PerServing && servingDetectedMap != null
-    val activeCheckedMap = if (useServingMaps) servingCheckedMap else primaryCheckedMap
-    val activeTextMap = if (useServingMaps) servingTextMap else primaryTextMap
+    val packageCheckedMap = remember(parsedLabel) {
+        mutableStateMapOf<ReviewFieldKey, Boolean>().apply {
+            displayedFields.forEach { key -> put(key, key in primaryDetectedMap) }
+        }
+    }
+    val packageTextMap = remember(parsedLabel) {
+        mutableStateMapOf<ReviewFieldKey, String>().apply {
+            val factor = (parsedLabel.packageWeight ?: 100.0) / 100.0
+            displayedFields.forEach { key ->
+                val scaled = primaryDetectedMap[key]?.times(factor)
+                put(key, scaled?.let(::formatOcrNumber) ?: "")
+            }
+        }
+    }
+
+    val parsedPackageWeight = parseFlexibleNumber(packageWeightText)?.takeIf { it > 0.0 }
+    val parsedServingWeight = parseFlexibleNumber(servingWeightText)?.takeIf { it > 0.0 }
+
+    LaunchedEffect(parsedPackageWeight, selectedBasis) {
+        if (selectedBasis == NutritionBasis.PerPackage && parsedPackageWeight != null) {
+            val factor = parsedPackageWeight / 100.0
+            displayedFields.forEach { key ->
+                val baseVal = parseFlexibleNumber(primaryTextMap[key] ?: "")
+                packageCheckedMap[key] = primaryCheckedMap[key] == true
+                packageTextMap[key] =
+                    if (baseVal != null) formatOcrNumber(baseVal * factor) else ""
+            }
+        }
+    }
+
+    LaunchedEffect(parsedServingWeight, selectedBasis) {
+        if (
+            selectedBasis == NutritionBasis.PerServing &&
+                servingDetectedMap == null &&
+                parsedLabel.basis != NutritionBasis.PerServing &&
+                parsedServingWeight != null
+        ) {
+            val factor = parsedServingWeight / 100.0
+            displayedFields.forEach { key ->
+                val baseVal = parseFlexibleNumber(primaryTextMap[key] ?: "")
+                servingCheckedMap[key] = primaryCheckedMap[key] == true
+                servingTextMap[key] =
+                    if (baseVal != null) formatOcrNumber(baseVal * factor) else ""
+            }
+        }
+    }
+
+    val activeCheckedMap =
+        when (selectedBasis) {
+            NutritionBasis.PerPackage -> packageCheckedMap
+            NutritionBasis.PerServing ->
+                if (servingDetectedMap != null || parsedServingWeight != null) {
+                    servingCheckedMap
+                } else {
+                    primaryCheckedMap
+                }
+
+            NutritionBasis.Per100g,
+            NutritionBasis.Per100ml -> primaryCheckedMap
+        }
+
+    val activeTextMap =
+        when (selectedBasis) {
+            NutritionBasis.PerPackage -> packageTextMap
+            NutritionBasis.PerServing ->
+                if (servingDetectedMap != null || parsedServingWeight != null) {
+                    servingTextMap
+                } else {
+                    primaryTextMap
+                }
+
+            NutritionBasis.Per100g,
+            NutritionBasis.Per100ml -> primaryTextMap
+        }
+
     val activeDetectedCount =
-        if (useServingMaps) servingDetectedMap.size else primaryDetectedMap.size
+        if (selectedBasis == NutritionBasis.PerServing && servingDetectedMap != null) {
+            servingDetectedMap.size
+        } else {
+            primaryDetectedMap.size
+        }
 
     var showRawText by remember(parsedLabel) { mutableStateOf(primaryDetectedMap.size < 4) }
 
@@ -198,20 +275,30 @@ internal fun NutritionOcrReviewScreen(
                 parseFlexibleNumber(activeTextMap[key] ?: "")?.let { it >= 0.0 } == true
         }
 
+    val weightUnit =
+        stringResource(
+            if (
+                parsedLabel.basis == NutritionBasis.Per100ml ||
+                    selectedBasis == NutritionBasis.Per100ml
+            ) {
+                Res.string.unit_milliliter_short
+            } else {
+                Res.string.unit_gram_short
+            }
+        )
+
     val servingChipLabel =
-        if (parsedLabel.servingWeight != null) {
-            val weightFormatted = formatOcrNumber(parsedLabel.servingWeight)
-            val unitSuffix =
-                stringResource(
-                    if (parsedLabel.basis == NutritionBasis.Per100ml) {
-                        Res.string.unit_milliliter_short
-                    } else {
-                        Res.string.unit_gram_short
-                    }
-                )
-            "${stringResource(Res.string.neutral_ocr_basis_serving)} ($weightFormatted $unitSuffix)"
+        if (parsedServingWeight != null) {
+            "${stringResource(Res.string.neutral_ocr_basis_serving)} (${formatOcrNumber(parsedServingWeight)} $weightUnit)"
         } else {
             stringResource(Res.string.neutral_ocr_basis_serving)
+        }
+
+    val packageChipLabel =
+        if (parsedPackageWeight != null) {
+            "${stringResource(Res.string.neutral_ocr_basis_package)} (${formatOcrNumber(parsedPackageWeight)} $weightUnit)"
+        } else {
+            stringResource(Res.string.neutral_ocr_basis_package)
         }
 
     Scaffold(
@@ -269,8 +356,11 @@ internal fun NutritionOcrReviewScreen(
                     Button(
                         onClick = {
                             val sourceOriginal =
-                                if (useServingMaps) {
-                                    parsedLabel.servingVariant ?: parsedLabel
+                                if (
+                                    selectedBasis == NutritionBasis.PerServing &&
+                                        parsedLabel.servingVariant != null
+                                ) {
+                                    parsedLabel.servingVariant
                                 } else {
                                     parsedLabel
                                 }
@@ -278,7 +368,8 @@ internal fun NutritionOcrReviewScreen(
                                 buildEditedLabel(
                                     original = sourceOriginal,
                                     basis = selectedBasis,
-                                    servingWeight = parseFlexibleNumber(servingWeightText),
+                                    packageWeight = parsedPackageWeight,
+                                    servingWeight = parsedServingWeight,
                                     checkedMap = activeCheckedMap,
                                     textMap = activeTextMap,
                                 )
@@ -370,29 +461,37 @@ internal fun NutritionOcrReviewScreen(
                         onClick = { selectedBasis = NutritionBasis.PerServing },
                         label = { Text(servingChipLabel) },
                     )
+                    FilterChip(
+                        selected = selectedBasis == NutritionBasis.PerPackage,
+                        onClick = { selectedBasis = NutritionBasis.PerPackage },
+                        label = { Text(packageChipLabel) },
+                    )
                 }
             }
 
-            if (selectedBasis == NutritionBasis.PerServing || parsedLabel.servingWeight != null) {
-                item {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = packageWeightText,
+                        onValueChange = { packageWeightText = it },
+                        label = { Text(stringResource(Res.string.product_package_weight)) },
+                        suffix = { Text(weightUnit) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+
                     OutlinedTextField(
                         value = servingWeightText,
                         onValueChange = { servingWeightText = it },
                         label = { Text(stringResource(Res.string.product_serving_weight)) },
-                        suffix = {
-                            Text(
-                                stringResource(
-                                    if (parsedLabel.basis == NutritionBasis.Per100ml || selectedBasis == NutritionBasis.Per100ml) {
-                                        Res.string.unit_milliliter_short
-                                    } else {
-                                        Res.string.unit_gram_short
-                                    }
-                                )
-                            )
-                        },
+                        suffix = { Text(weightUnit) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -538,6 +637,7 @@ private fun extractDetectedMap(label: ParsedNutritionLabel): Map<ReviewFieldKey,
 private fun buildEditedLabel(
     original: ParsedNutritionLabel,
     basis: NutritionBasis,
+    packageWeight: Double?,
     servingWeight: Double?,
     checkedMap: Map<ReviewFieldKey, Boolean>,
     textMap: Map<ReviewFieldKey, String>,
@@ -550,6 +650,7 @@ private fun buildEditedLabel(
 
     return ParsedNutritionLabel(
         basis = basis,
+        packageWeight = packageWeight?.takeIf { it > 0.0 },
         servingWeight = servingWeight?.takeIf { it > 0.0 },
         energyKcal = read(ReviewFieldKey.ENERGY_KCAL),
         energyKj = if (checkedMap[ReviewFieldKey.ENERGY_KCAL] == true) original.energyKj else null,

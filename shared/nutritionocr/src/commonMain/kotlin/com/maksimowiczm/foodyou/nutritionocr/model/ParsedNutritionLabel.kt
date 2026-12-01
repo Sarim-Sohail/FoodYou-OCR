@@ -4,10 +4,12 @@ enum class NutritionBasis {
     Per100g,
     Per100ml,
     PerServing,
+    PerPackage,
 }
 
 data class ParsedNutritionLabel(
     val basis: NutritionBasis = NutritionBasis.Per100g,
+    val packageWeight: Double? = null,
     val servingWeight: Double? = null,
     val energyKcal: Double? = null,
     val energyKj: Double? = null,

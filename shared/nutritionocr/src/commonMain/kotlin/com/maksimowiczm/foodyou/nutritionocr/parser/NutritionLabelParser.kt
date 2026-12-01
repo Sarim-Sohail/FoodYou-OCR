@@ -77,6 +77,7 @@ object NutritionLabelParser {
 
     private data class HeaderInfo(
         val basis: NutritionBasis,
+        val packageWeight: Double?,
         val servingWeight: Double?,
         val primaryColumnX: Float?,
         val servingColumnX: Float?,
@@ -144,6 +145,7 @@ object NutritionLabelParser {
                     if (hasDistinctValues) {
                         buildLabel(
                             basis = NutritionBasis.PerServing,
+                            packageWeight = headerInfo.packageWeight,
                             servingWeight = headerInfo.servingWeight,
                             values = servingValues,
                             energyKj = servingKj,
@@ -162,6 +164,7 @@ object NutritionLabelParser {
 
         return buildLabel(
             basis = headerInfo.basis,
+            packageWeight = headerInfo.packageWeight,
             servingWeight = headerInfo.servingWeight,
             values = primaryValues,
             energyKj = primaryKj,
@@ -410,6 +413,7 @@ object NutritionLabelParser {
 
     private fun buildLabel(
         basis: NutritionBasis,
+        packageWeight: Double?,
         servingWeight: Double?,
         values: Map<NutrientKey, Double>,
         energyKj: Double?,
@@ -418,6 +422,7 @@ object NutritionLabelParser {
     ): ParsedNutritionLabel =
         ParsedNutritionLabel(
             basis = basis,
+            packageWeight = packageWeight,
             servingWeight = servingWeight,
             energyKcal = values[NutrientKey.ENERGY],
             energyKj = energyKj,
@@ -594,11 +599,30 @@ object NutritionLabelParser {
             """(?i)(?:portion(?:en)?|porc[ie]|serving|riegel|st[üu]ck|scheibe|becher|packung|wrap|pizza|bar|cup|dose|flasche)[^0-9\n]{0,24}(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b"""
         )
     private val parenWeightRegex = Regex("""(?i)\(\s*(\d+(?:[.,]\d+)?)\s*(?:g|ml)\s*\)""")
+    private val netWeightLabelRegex =
+        Regex(
+            """(?i)(?:netto(?:f[üu]llmenge|gewicht|inhalt)?|f[üu]llmenge|inhalt|abtropfgewicht|net\s*(?:wt\.?|weight)|poids\s*net|peso\s*neto)[^0-9\n]{0,16}(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b"""
+        )
+    private val eMarkWeightRegex =
+        Regex(
+            """(?i)(?:\be\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b|\b(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\s*e\b)"""
+        )
+    private val multiPackRegex =
+        Regex("""(?i)\b(\d{1,2})\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\b""")
+    private val packPortionsWithWeightRegex =
+        Regex(
+            """(?i)(?:enth[äa]lt|contient|obsahuje|contains)[^0-9\n]{0,16}(?:ca\.?\s*)?(\d{1,2})\s*(?:portion(?:en)?|porc[ie]|servings?)[^0-9\n]{0,16}(\d+(?:[.,]\d+)?)\s*(g|ml)\b"""
+        )
+    private val packPortionsCountRegex =
+        Regex(
+            """(?i)(?:enth[äa]lt|contient|obsahuje|contains)[^0-9\n]{0,16}(?:ca\.?\s*)?(\d+(?:[.,]\d+)?)\s*(?:portion(?:en)?|porc[ie]|servings?)\b"""
+        )
 
     private fun detectHeader(rows: List<SpatialRow>): HeaderInfo {
         var found100Ml = false
         var found100G = false
         var foundServing = false
+        var packageWeight: Double? = null
         var servingWeight: Double? = null
         var primaryColumnX: Float? = null
         var servingColumnX: Float? = null
@@ -670,12 +694,21 @@ object NutritionLabelParser {
             }
         }
 
+        val fullJoined = rows.joinToString("\n") { it.text }
+        val (detectedPackWeight, detectedServingFromPack) =
+            extractPackageAndServingWeights(fullJoined, servingWeight)
+        if (servingWeight == null && detectedServingFromPack != null) {
+            servingWeight = detectedServingFromPack
+        }
         if (servingWeight == null) {
             for (row in rows) {
                 servingWeight = extractServingWeight(row.text)
                 if (servingWeight != null) break
             }
         }
+        packageWeight =
+            detectedPackWeight
+                ?: extractPackageAndServingWeights(fullJoined, servingWeight).first
 
         val basis =
             when {
@@ -687,11 +720,86 @@ object NutritionLabelParser {
 
         return HeaderInfo(
             basis = basis,
+            packageWeight = packageWeight,
             servingWeight = servingWeight,
             primaryColumnX = primaryColumnX,
             servingColumnX = servingColumnX,
             percentColumnX = percentColumnX,
         )
+    }
+
+    private fun extractPackageAndServingWeights(
+        text: String,
+        existingServingWeight: Double?,
+    ): Pair<Double?, Double?> {
+        var packWeight: Double? = null
+        var servingFromPack: Double? = null
+
+        val netMatch = netWeightLabelRegex.find(text)
+        if (netMatch != null) {
+            packWeight = toGramsOrMl(netMatch.groupValues[1], netMatch.groupValues[2])
+        }
+
+        val packWithWeight = packPortionsWithWeightRegex.find(text)
+        if (packWithWeight != null) {
+            val count = packWithWeight.groupValues[1].toDoubleOrNull()
+            val each = parseGermanNumber(packWithWeight.groupValues[2])
+            if (count != null && each != null && count in 1.0..50.0 && each in 1.0..5000.0) {
+                servingFromPack = each
+                if (packWeight == null) {
+                    packWeight = count * each
+                }
+            }
+        }
+
+        val multiMatch = multiPackRegex.find(text)
+        if (multiMatch != null) {
+            val count = multiMatch.groupValues[1].toDoubleOrNull()
+            val each = parseGermanNumber(multiMatch.groupValues[2])
+            if (count != null && each != null && count in 2.0..50.0 && each in 5.0..5000.0) {
+                if (servingFromPack == null) {
+                    servingFromPack = each
+                }
+                if (packWeight == null) {
+                    packWeight = count * each
+                }
+            }
+        }
+
+        if (packWeight == null) {
+            val eMatch = eMarkWeightRegex.find(text)
+            if (eMatch != null) {
+                val num = eMatch.groupValues[1].ifBlank { eMatch.groupValues[3] }
+                val unit = eMatch.groupValues[2].ifBlank { eMatch.groupValues[4] }
+                val weight = toGramsOrMl(num, unit)
+                if (weight != null && weight in 5.0..10000.0 && weight != 100.0) {
+                    packWeight = weight
+                }
+            }
+        }
+
+        val effectiveServing = existingServingWeight ?: servingFromPack
+        if (packWeight == null && effectiveServing != null) {
+            val countMatch = packPortionsCountRegex.find(text)
+            if (countMatch != null) {
+                val count = parseGermanNumber(countMatch.groupValues[1])
+                if (count != null && count in 1.0..50.0) {
+                    packWeight = round(count * effectiveServing * 10.0) / 10.0
+                }
+            }
+        }
+
+        return packWeight to servingFromPack
+    }
+
+    private fun toGramsOrMl(rawNum: String, rawUnit: String): Double? {
+        val value = parseGermanNumber(rawNum) ?: return null
+        val scaled =
+            when (rawUnit.lowercase()) {
+                "kg", "l" -> value * 1000.0
+                else -> value
+            }
+        return scaled.takeIf { it in 1.0..20000.0 }
     }
 
     private fun extractServingWeight(text: String): Double? {

@@ -438,4 +438,52 @@ class NutritionLabelParserTest {
         assertEquals(40.8, serving.proteins)
         assertEquals(3.51, serving.salt)
     }
+
+    @Test
+    fun parsesPackageWeightFromMultiPortionsAndGermanNetWeightLabels() {
+        val pizzaFooter =
+            """
+            Nährwerte pro 100 g
+            Energie 1212 kJ / 289 kcal
+            Fett 12,0 g
+            Kohlenhydrate 32,8 g
+            Eiweiß 12,0 g
+            Packung enthält 2 Portionen à 340 g
+            """
+                .trimIndent()
+
+        val pizzaResult = NutritionLabelParser.parsePlainText(pizzaFooter)
+        assertEquals(340.0, pizzaResult.servingWeight)
+        assertEquals(680.0, pizzaResult.packageWeight)
+
+        val chipsLabel =
+            """
+            Nährwerte pro 100 g pro Portion (30 g)
+            Energie 2200 kJ / 527 kcal 660 kJ / 158 kcal
+            Fett 32 g 9,6 g
+            Kohlenhydrate 52 g 15,6 g
+            Eiweiß 6,0 g 1,8 g
+            Diese Packung enthält ca. 5 Portionen
+            """
+                .trimIndent()
+
+        val chipsResult = NutritionLabelParser.parsePlainText(chipsLabel)
+        assertEquals(30.0, chipsResult.servingWeight)
+        assertEquals(150.0, chipsResult.packageWeight)
+
+        val smallPacket =
+            """
+            Nettofüllmenge: 80 g
+            Nährwerte pro 100 g
+            Energie 502 kJ / 120 kcal
+            Fett 4,5 g
+            Kohlenhydrate 18 g
+            Eiweiß 2,0 g
+            """
+                .trimIndent()
+
+        val smallResult = NutritionLabelParser.parsePlainText(smallPacket)
+        assertEquals(80.0, smallResult.packageWeight)
+        assertEquals(120.0, smallResult.energyKcal)
+    }
 }

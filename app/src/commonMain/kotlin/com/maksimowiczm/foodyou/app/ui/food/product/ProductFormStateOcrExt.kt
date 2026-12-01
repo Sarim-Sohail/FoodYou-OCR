@@ -22,15 +22,14 @@ internal fun ProductFormState.applyNutritionLabel(label: ParsedNutritionLabel) {
         NutritionBasis.PerServing -> {
             measurement = Measurement.Serving(1.0)
         }
+
+        NutritionBasis.PerPackage -> {
+            measurement = Measurement.Package(1.0)
+        }
     }
 
-    val detectedServing = label.servingWeight
-    if (
-        detectedServing != null &&
-            (label.basis == NutritionBasis.PerServing || servingWeight.textFieldState.text.isBlank())
-    ) {
-        servingWeight.setIfNotNull(detectedServing)
-    }
+    packageWeight.setIfNotNull(label.packageWeight)
+    servingWeight.setIfNotNull(label.servingWeight)
 
     val energyKcal = label.energyKcal
     if (energyKcal != null) {

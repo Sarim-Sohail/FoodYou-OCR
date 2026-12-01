@@ -424,6 +424,7 @@
     <string name="neutral_ocr_basis_100g">Pro 100 g</string>
     <string name="neutral_ocr_basis_100ml">Pro 100 ml</string>
     <string name="neutral_ocr_basis_serving">Pro Portion</string>
+    <string name="neutral_ocr_basis_package">Pro Packung</string>
     <string name="neutral_ocr_error_capture">Foto konnte nicht aufgenommen werden. Bitte erneut versuchen.</string>
     <string name="neutral_ocr_error_recognition">Text konnte nicht aus dem Bild gelesen werden.</string>
 </resources>

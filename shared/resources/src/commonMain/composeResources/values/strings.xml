@@ -555,6 +555,7 @@
     <string name="neutral_ocr_basis_100g">Per 100 g</string>
     <string name="neutral_ocr_basis_100ml">Per 100 ml</string>
     <string name="neutral_ocr_basis_serving">Per serving</string>
+    <string name="neutral_ocr_basis_package">Per package</string>
     <string name="neutral_ocr_error_capture">Could not capture photo. Please try again.</string>
     <string name="neutral_ocr_error_recognition">Could not read text from image.</string>
 </resources>
