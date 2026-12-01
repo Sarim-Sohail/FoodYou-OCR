@@ -64,21 +64,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
+            isMinifyEnabled = false
+            consumerProguardFiles("proguard-rules.pro")
         }
         create("devRelease") {
             initWith(getByName("release"))
-            isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
         }
-        create("miniDevRelease") {
-            initWith(getByName("devRelease"))
-            isMinifyEnabled = true
-        }
+        create("miniDevRelease") { initWith(getByName("devRelease")) }
         create("preview") { initWith(getByName("release")) }
     }
 
