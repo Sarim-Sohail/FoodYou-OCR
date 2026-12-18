@@ -1,3 +1,35 @@
+# FoodYou OCR
+
+An offline nutrition-table OCR fork of [Food You](https://github.com/maksimowiczm/FoodYou) (originally created by [Mateusz Maksimowicz](https://github.com/maksimowiczm)).
+
+I built this fork because a lot of German and European supermarket products aren't indexed by barcode in Open Food Facts. Instead of typing macros manually when a barcode comes up empty, you can point your camera (or pick a photo from your gallery) at the *Nährwerttabelle*, crop the label, and populate the product form completely offline.
+
+Everything runs on-device with no account or cloud API, and the app ships under a separate package ID (`com.sarimsohail.foodyouocr`) so it can be installed side by side with the original Food You.
+
+## What this fork adds
+
+- **Decoupled KMP OCR module (`:shared:nutritionocr`)**: structured as a standalone Kotlin Multiplatform / Compose Multiplatform module using `expect`/`actual` bindings so the OCR stack stays isolated from the core app.
+- **Offline capture & crop pipeline (CameraX + bundled ML Kit)**:
+  - Live CameraX viewfinder with a nutrition-table framing guide, tap-to-focus, and flashlight toggle.
+  - Permission-free gallery import (`PickVisualMedia`) with EXIF orientation correction and safe bitmap downsampling.
+  - Interactive Compose Canvas crop and 90° rotation overlay before running bundled offline ML Kit Text Recognition off the main thread.
+- **2D spatial multilingual label parser (`OcrSpatialLayout` + `NutritionLabelParser`)**:
+  - Automatic deskewing and orientation recovery (tilted, 90°/270° sideways, and 180° upside-down labels) using ML Kit line angles and header heuristics.
+  - Bounding-box row reconstruction and vertical-span column pairing for wrapped tables across German, English, French, Czech, Croatian, and Polish packaging.
+  - Dual-column extraction for both **per 100g/100ml** and **per serving** values (including multi-line serving sizes like `1 Portion (340 g)`) while filtering out `% RM` / `% NRV` columns.
+  - Handles real-world European formatting: decimal commas (`3,2 g`), kJ thousands separators (`1.520 kJ`), `< 0,5 g` / `Spuren` traces, automatic `kJ -> kcal` derivation, `g`/`mg`/`µg` micronutrient normalization, and common OCR character confusions, backed by unit tests.
+- **Review UI & app integration**:
+  - Material 3 review screen with checkboxes, inline editing, live toggling between **per 100g/100ml** and **per serving** values, and an expandable Raw OCR text inspector.
+  - Barcode-not-found fast path that carries an unrecognized barcode straight from Food Search into Create Product and opens OCR automatically.
+  - Integrated into both Create Product and Edit Product screens, preserving existing metadata and overriding auto-calculated energy when explicit label calories are scanned.
+  - Full English and German localization (`values` + `values-de-rDE`) and ProGuard keep rules.
+
+All credit for the original Food You app, Material You design, database integrations, and core architecture goes to [Mateusz Maksimowicz](https://github.com/maksimowiczm). The original upstream README is preserved below.
+
+---
+
+## Original Food You README
+
 [![F-Droid](https://img.shields.io/f-droid/v/com.maksimowiczm.foodyou?color=b4eb12&label=F-Droid&logo=fdroid&logoColor=1f78d2)](https://f-droid.org/en/packages/com.maksimowiczm.foodyou)
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/maksimowiczm/FoodYou?color=black&label=Stable&logo=github)](https://github.com/maksimowiczm/FoodYou/releases/latest/)
 [![GitHub all releases](https://img.shields.io/github/downloads/maksimowiczm/FoodYou/total?label=Downloads&logo=github)](https://github.com/maksimowiczm/FoodYou/releases/)
@@ -7,19 +39,7 @@
     <img src="./metadata/en-US/images/featureGraphic.png" alt="Feature Graphic" />
 </div>
 
-**FoodYou OCR** is a fork of [Food You](https://github.com/maksimowiczm/FoodYou) by
-[Mateusz Maksimowicz](https://github.com/maksimowiczm) that adds an offline, on-device OCR model to
-scan nutrition labels and instantly fill in macros, calories, and serving sizes when a product's
-barcode is missing or not found in online databases.
-
-Point your camera (or pick a photo from your gallery) at any nutrition table, crop the label, and
-review or switch between **per 100g/100ml** and **per serving** values before saving. Everything
-runs locally on your device with no account or cloud API required, and the app uses a separate
-package ID (`com.sarimsohail.foodyouocr`) so it can be installed alongside the original Food You.
-
-All credit for the original app, design, and core architecture goes to
-[Mateusz Maksimowicz](https://github.com/maksimowiczm). **Food You** is a free, open-source, and
-privacy-focused food diary and nutrition tracker built
+**Food You** is a free, open-source, and privacy-focused food diary and nutrition tracker built
 using [Material Design](https://m3.material.io/) principles.
 
 ## Installation
